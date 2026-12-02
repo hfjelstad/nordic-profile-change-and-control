@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PublicationDelivery xmlns="http://www.netex.org.uk/netex" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.netex.org.uk/netex NeTEx_publication.xsd" version="1.0">
+    <PublicationTimestamp>2026-12-02T12:00:00</PublicationTimestamp>
+    <ParticipantRef>ENT</ParticipantRef>
+    <dataObjects>
+        <CompositeFrame id="ENT:CompositeFrame:HighSpeedRailExample" version="1">
+            <codespaces>
+                <Codespace id="ent">
+                    <Xmlns>ENT</Xmlns>
+                    <XmlnsUrl>https://registry.example.org/netex</XmlnsUrl>
+                </Codespace>
+            </codespaces>
+            <frames>
+                <ServiceFrame id="ENT:ServiceFrame:HighSpeedRailExample" version="1">
+                    <lines>
+                        <!-- A long-distance line operated with high-speed rolling stock. -->
+                        <Line id="ENT:Line:HSR-1" version="1">
+                            <Name>Stockholm C - Göteborg C</Name>
+                            <TransportMode>rail</TransportMode>
+                            <TransportSubmode>
+                                <RailSubmode>highSpeedRail</RailSubmode>
+                            </TransportSubmode>
+                        </Line>
+                    </lines>
+                </ServiceFrame>
+                <TimetableFrame id="ENT:TimetableFrame:HighSpeedRailExample" version="1">
+                    <vehicleJourneys>
+                        <ServiceJourney id="ENT:ServiceJourney:HSR-1-0600" version="1">
+                            <TransportMode>rail</TransportMode>
+                            <TransportSubmode>
+                                <RailSubmode>highSpeedRail</RailSubmode>
+                            </TransportSubmode>
+                            <LineRef ref="ENT:Line:HSR-1"/>
+                        </ServiceJourney>
+                    </vehicleJourneys>
+                </TimetableFrame>
+            </frames>
+        </CompositeFrame>
+    </dataObjects>
+</PublicationDelivery>
