@@ -1,0 +1,271 @@
+== 2. Continue the existing profile version series, follow SemVer from 2.0.0, and cut releases from accepted decisions
+
+Date: 2026-12-02
+
+== Status
+
+Proposed. Owner: the maintainer of `hfjelstad/nordic-profile-change-and-control`.
+The first release cut under this ADR is Nordic NeTEx Profile 2.0.0, which contains
+the change request in #68 (BusSubmode `schoolBus` / `schoolAndPublicServiceBus`).
+
+== Context
+
+The Nordic NeTEx profile already has versions. They are not recorded in
+this repository or in the ontology:
+
+* The changelog on the public Confluence page _Profile documents_ (PUBLIC
+  space, page 728662188) lists v1.3 (2018), v1.4 (2019–2022, change requests
+  #1–28), v1.5 (2022-07, change requests #35–49) and v1.6 (2026-09-23,
+  `replacedJourneys` on DatedServiceJourney for NeTEx 2.0 compatibility).
+* Data declares the profile version in `PublicationDelivery/@version` as
+  `[NeTEx XSD X.Y]:NO-NeTEx-<profile>:[profile X.Y]`, for example
+  `1.15:NO-NeTEx-networktimetable:1.5` (_General information: NeTEx_,
+  section "Version for profile"). Entur's validator picks the XSD by matching
+  the whole string with a regex (ETU-80857).
+* The documented compatibility rule is: "When the NeTEx format or the profile
+  is updated, it will usually be backward compatible. When backward
+  compatibility is not possible, both active versions will be considered
+  valid and supported, until otherwise stated."
+* The series is not semantic: v1.5 removed `BookWhen timeOfTravelOnly`,
+  which can make valid data invalid, in a minor version. The major number has
+  never changed.
+
+Meanwhile, nothing on the machine-readable side carries a version.
+`entur/nordic-netex-ontology` has no tags or releases, and its `owl:Ontology`
+header has no `owl:versionInfo`. In `decisions/DECISION-TEMPLATE.yaml`,
+`profileVersion`, `ccb.decisionVersion` and `ccb.effectiveFrom` are always
+`null`, although `docs/CONSUMER-CONTRACT.md` calls the last two required, and
+`docs/CLOSED-FEEDBACK-LOOP.md` asks for a release manifest that lists the
+decision IDs in each release.
+
+Two events make this urgent:
+
+* Entur's import pipeline moves to NeTEx 2.0 on 2027-03-01. From then on,
+  producers may deliver NeTEx 2.0, and the published data mixes NeTEx 1 and
+  NeTEx 2 datasets. NeTEx 2.0 is a breaking change for consumers (see the
+  `netex-java-model` v3.0.0 release notes).
+* #68 is the first change request decided by the CCB through this repository
+  (decided by e-mail, 2026-12-02). It must be stated which profile version it
+  belongs to and from when it applies.
+
+The decision content also shows that a version number alone is not enough.
+Confluence already describes #68 (page _Norwegian submodes and their
+definitions_, edited 2026-11-30), but `netex-nordic.ttl` does not yet allow
+`schoolAndPublicServiceBus`. The documentation and the machine-readable
+profile disagree, and nothing records which one is right.
+
+== Decision
+
+=== One version series, continued
+
+* The profile keeps the series that exists. There is no new "1.0.0".
+* The content of `netex-nordic.ttl` as of this ADR is recorded as release
+  *1.6.0* and labelled an _observed baseline_. It was derived from the
+  validator (Antu) and production data, not written from the v1.6 documents.
+  It is a subset of v1.6, not a complete statement of it. For example, it has
+  no `DatedServiceJourney`.
+* *The profile for NeTEx 2.0 is 2.x.* The first release is *2.0.0*, effective
+  2027-03-01. It is major because its XSD baseline changes from NeTEx 1.x to
+  2.0, whatever decisions it contains.
+* *1.x is frozen at 1.6.* Under the existing compatibility rule, it remains
+  valid and supported in parallel for NeTEx 1 data until an end date is
+  announced. A decision reaches 1.x (as 1.7, ...) only if it says so
+  explicitly in `scope.profileLines`. By default, decisions target the
+  current line.
+* The Nordic SIRI and data-package profiles get their own series when they get their
+  first release. Their numbers are independent of the NeTEx profile.
+
+=== Semantic versioning from 2.0.0
+
+From 2.0.0 on, the number follows what happens to the validity of data:
+
+[cols="1,3,3"]
+|===
+| Bump | Rule | Examples
+
+| *MAJOR*
+| Data that was valid can become invalid, or the NeTEx XSD baseline changes major version
+| new required member (`minCount` raised to 1 or more); member removed from the allowlist; allowed value removed; `maxCount` lowered; severity raised (`sh:Warning` → `sh:Violation`); NeTEx 1.x → 2.0
+
+| *MINOR*
+| All data that was valid stays valid
+| new optional member; allowed value added (#68); `minCount` lowered; severity lowered; definition clarified or narrowed
+
+| *PATCH*
+| No change to the ontology or the generated shapes
+| editorial text, typo fixes, examples, documentation
+|===
+
+This is a deliberate break with 1.x practice, where removals were made in
+minor versions.
+
+Each decision records the bump it would cause on its own in
+`impact.versionBump`. It can be derived mechanically from the change: the
+generator knows whether it added or removed a value, or raised or lowered a
+cardinality. A release takes the largest bump among its decisions, or MAJOR
+when the XSD baseline changes.
+
+*Change of meaning.* A narrowed definition does not make data invalid, but
+it can make existing data _wrong_. #68 is an example: producers who
+today mark open school buses as `schoolBus` remain valid but now mean the
+wrong thing. Such a decision stays MINOR, sets `impact.semanticChange: true`
+and gets its own entry in the release notes, telling producers what to
+check.
+
+=== Three digits in releases, two in the data
+
+* Tags, release manifests and the ontology header use `MAJOR.MINOR.PATCH`.
+* `PublicationDelivery/@version` carries only `MAJOR.MINOR`:
+  `2.0:NO-NeTEx-networktimetable:2.0`, not `...:2.0.0`. A patch never
+  changes validity, so validators have no reason to tell patches apart. The
+  string producers write today, and the regex patterns the validator matches
+  against, keep their format.
+
+=== Decision fields
+
+In `decisions/*.yaml`:
+
+[cols="1,3"]
+|===
+| Field | Meaning
+
+| `profile`
+| The profile the decision changes, named as its release folder: `nordic-netex-profile` (previously `nordic-core`).
+
+| `profileVersion`
+| The released profile version the decision changes, e.g. `"1.6.0"`. Set when the decision is accepted.
+
+| `scope.profileLines`
+| The major lines the decision applies to, e.g. `[2]`. Default: the current line.
+
+| `impact.versionBump`
+| `major`, `minor` or `patch`, by the table above.
+
+| `impact.semanticChange`
+| `true` when a definition changes what valid data means.
+
+| `ccb.decisionDate`
+| The date the CCB decided (ISO date). E-mail decisions use the date of the decision e-mail.
+
+| `ccb.decisionVersion`
+| The release the decision ships in, e.g. `"2.0.0"`. Set when the decision is added to a release manifest.
+
+| `ccb.effectiveFrom`
+| The *date* from which data may follow the decision (ISO date). This replaces the earlier wording "first effective profile version" in `docs/CONSUMER-CONTRACT.md`. The version is `ccb.decisionVersion`.
+|===
+
+=== Release manifests
+
+A release is a release of a Nordic profile, not of the standard it
+profiles. It is a file under `releases/<profile>/<version>.yaml`, the
+manifest asked for in `docs/CLOSED-FEEDBACK-LOOP.md`. The profile folders
+are `nordic-netex-profile`, and later `nordic-siri-profile` and
+`nordic-data-package-profile`:
+
+[source,yaml]
+----
+profile: nordic-netex-profile
+standard: netex             # the standard this profile constrains
+version: 2.0.0
+dataVersion: "2.0"          # what goes into PublicationDelivery/@version
+netexXsd: "2.0"
+previousVersion: 1.6.0
+status: planned             # planned | released
+effectiveFrom: 2027-03-01
+releasedOn: null
+baselineChange: NeTEx XSD 1.x -> 2.0
+observedBaseline: false     # true only for 1.6.0, see above
+decisions:
+  - NP-0001                 # #68 BusSubmode schoolBus / schoolAndPublicServiceBus
+----
+
+* A `planned` release collects accepted decisions until it is released.
+  Accepting a decision adds its ID to the open planned release of its line,
+  and sets `ccb.decisionVersion`.
+* Releasing sets `status: released` and `releasedOn`. It tags
+  `nordic-netex-profile/v2.0.0` in this repository, and opens a PR to the ontology
+  repository that sets the version header there (below) and is tagged the
+  same way.
+* A released manifest is never changed. A correction is a new release.
+
+=== Version in the ontology
+
+Proposed to `entur/nordic-netex-ontology` as a separate ADR there, since that
+repository owns its files:
+
+* `owl:versionInfo "2.0.0"`, `owl:versionIRI
+  <https://netex-cen.eu/profile/nordic/2.0.0>` and `owl:priorVersion` on the
+  `<https://netex-cen.eu/profile/nordic>` ontology header in
+  `netex-nordic.ttl`;
+* `dcat:version` on the same dataset in the generated `catalog.ttl`.
+
+=== Confluence changelog
+
+The Confluence changelog stays the place readers look. Releasing produces a
+row in its existing format (Date | Profile document | Change | Version), with
+the change requests written as `CCB #68` and linked. The old changelog's
+"change requests #1–49" are a different number series from this repository's
+issues. For now the row is pasted in by hand. Confluence should follow the
+register, not run ahead of it. An edit like the 2026-11-30 submode definitions
+belongs after the decision is recorded, not before.
+
+=== Consumers
+
+Within one major version, consumers must accept code values and optional
+elements they do not know. A MINOR release can add both. This rule goes in
+`docs/CONSUMER-CONTRACT.md`.
+
+== Consequences
+
+=== Positive
+
+* Producers and validators keep the `@version` format they use today. 2.0
+  means "NeTEx 2.0 data under the Nordic profile", which is easy to explain.
+* The number says something again: a minor upgrade never rejects data that
+  passed before.
+* Every release lists its decisions, and every accepted decision says which
+  release it is in and from when it applies, which closes the gap in
+  `docs/CONSUMER-CONTRACT.md`.
+* #68 gets a clear home (2.0.0, effective 2027-03-01) without a 1.7 having
+  to be maintained.
+
+=== Negative
+
+* Two compatibility regimes in one series: 1.x minors could break, 2.x minors
+  cannot. The changelog has to say so.
+* 1.6.0 as an "observed baseline" is weaker than the name suggests until the
+  ontology covers all of v1.6.
+* The Confluence changelog is still edited by hand, so it can drift until it
+  is generated.
+
+== Risks
+
+* *Accepting before the version.* If a decision is merged with no planned
+  release open for its line, it has no `ccb.decisionVersion`. The accept
+  workflow should refuse, or open the next planned release, rather than leave
+  it unassigned.
+* *Bump classified wrongly.* A hand-set `impact.versionBump: minor` on a
+  removal would hide a breaking change. Where the generator can derive the
+  bump, it overrides the hand-set value or fails the check.
+* *The validator does not know 2.0.* Validator patterns for
+  `2.0:NO-NeTEx-*:2.0` must exist by 2027-03-01, or files declaring it get a
+  blocking finding (ETU-80857).
+
+== Alternatives
+
+* *Start a new "nordic-netex" series at 1.0.0.* Rejected: two 1.x series for
+  the same profile would be confused with each other, and `@version` already
+  carries the existing numbers.
+* *Keep the profile on 1.x for NeTEx 2.0 (e.g. 1.7).* Rejected: the XSD
+  baseline change is breaking, and `2.0:...:1.7` invites people to read the
+  profile as not yet NeTEx 2.0-ready.
+* *Three-digit versions in `@version` too.* Rejected: it changes the string
+  every producer writes and every validator pattern, for a number that by
+  definition never affects validity.
+* *Backport #68 to 1.x as 1.7.* Not done by default. The value exists in
+  NeTEx 1.04, so it is possible, but one place to change keeps 2.0.0
+  well-defined. It can still be done through `scope.profileLines`.
+* *Version each profile document separately (framework v1.5, fares v0.96, as
+  on some Confluence pages).* Rejected: the changelog is already profile-wide
+  (v1.6), and the ontology is one document. Per-document numbers on
+  Confluence should be replaced by the profile version.

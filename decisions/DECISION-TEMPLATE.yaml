@@ -2,8 +2,8 @@ id: NP-0000
 title: Replace with a short decision title
 status: proposed
 standard: netex # netex | siri | both | package
-profile: nordic-core
-profileVersion: null
+profile: nordic-netex-profile
+profileVersion: null # released profile version this decision changes, e.g. "1.6.0" (docs/adr/0002)
 subject:
   class: netex:StopPlace
   property: netex:parentSiteRef
@@ -25,21 +25,27 @@ decision:
     codes: []
     timing: null
     reference: null
+    # Definitions of code values, keyed by value. Use when the decision adds a
+    # value or changes what an existing value means.
+    valueDefinitions: {}
 rationale: >-
   Explain the decision in language that domain experts and implementers can both understand.
 scope:
-  countries: [NO, SE, FI, DK]
+  countries: ["NO", SE, FI, DK] # quoted: YAML 1.1 reads a bare NO as false
   organisations: []
+  profileLines: [2] # major profile lines the decision applies to (docs/adr/0002)
 evidence: []
 impact:
-  breakingChange: false
+  breakingChange: false # true exactly when versionBump is major
+  versionBump: null # major | minor | patch (docs/adr/0002)
+  semanticChange: false # true when a definition changes what valid data means
   affectedSystems: []
 ccb:
   proposedBy: null
   reviewers: []
-  decisionDate: null
-  decisionVersion: null
-  effectiveFrom: null
+  decisionDate: null # ISO date of the CCB decision (or of the decision e-mail)
+  decisionVersion: null # release the decision ships in, e.g. "2.0.0"; set when added to releases/
+  effectiveFrom: null # ISO date from which data may follow the decision
   issue: null
 links:
   issues: []

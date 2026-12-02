@@ -1,0 +1,16 @@
+# First Nordic NeTEx Profile release for NeTEx 2.0 (docs/adr/0002). Major because the XSD
+# baseline changes from NeTEx 1.x to 2.0, whatever decisions it contains.
+# Entur's import pipeline accepts NeTEx 2.0 from the effective date.
+# Accepted decisions for profile line 2 are added below until it is released.
+profile: nordic-netex-profile
+standard: netex # the standard this profile constrains
+version: 2.0.0
+dataVersion: "2.0"
+netexXsd: "2.0"
+previousVersion: 1.6.0
+status: planned
+effectiveFrom: 2027-03-01
+releasedOn: null
+baselineChange: NeTEx XSD 1.x -> 2.0
+observedBaseline: false
+decisions: [] # #68 BusSubmode schoolBus / schoolAndPublicServiceBus is added when its decision file is accepted

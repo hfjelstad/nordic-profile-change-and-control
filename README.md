@@ -56,6 +56,7 @@ Absence of a decision does not mean that a feature is allowed. Unassessed subjec
   clarification.yml
   data-package.yml
 decisions/                Accepted and versioned decision files
+releases/                 Profile release manifests per profile (nordic-netex-profile/...): version, effective date, decision IDs (docs/adr/0002)
 proposals/                Evidence-derived intake bundles and child proposals
 schemas/                  Schemas for decision files
 examples/                 Small illustrative examples
