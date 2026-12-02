@@ -11,14 +11,15 @@ The issue form is for discussion. The decision file is the normative input. Free
 | `id` | Stable identifier, for example `NP-0001` or `SIRI-0001` |
 | `standard` | `netex`, `siri`, `both` or `package` |
 | `profile` | Target profile identifier |
-| `profileVersion` | Source profile or protocol version the decision applies to |
+| `profileVersion` | Released profile version the decision changes, e.g. `1.6.0` |
 | `status` | Only `accepted` or `implemented` is consumable as a normative rule |
 | `subject` | Exact target in the source standard |
 | `decision.type` | `required`, `optional`, `excluded`, `conditional`, `national` or `informative` |
 | `decision.rule` | Machine-readable constraint or structural rule |
 | `scope` | Countries, services, messages, frames or package context |
-| `ccb.decisionVersion` | Profile version in which the decision applies |
-| `ccb.effectiveFrom` | First effective profile version |
+| `ccb.decisionVersion` | Profile release the decision ships in, e.g. `2.0.0` (listed in `releases/`) |
+| `ccb.effectiveFrom` | Date (ISO) from which data may follow the decision |
+| `impact.versionBump` | `major`, `minor` or `patch`, by the rules in [ADR-0002](adr/0002-version-the-profile-and-release-from-decisions.adoc) |
 
 ## NeTEx target
 
@@ -117,6 +118,12 @@ decision:
     profileVersion: required
     checksum: required
 ```
+
+## Versions and compatibility
+
+Profile releases follow [ADR-0002](adr/0002-version-the-profile-and-release-from-decisions.adoc). Each release has a manifest under `releases/<profile>/<version>.yaml` (for example `releases/nordic-netex-profile/2.0.0.yaml`) that lists its decision IDs. Releases use `MAJOR.MINOR.PATCH`; data declares only `MAJOR.MINOR` in `PublicationDelivery/@version`, for example `2.0:NO-NeTEx-networktimetable:2.0`.
+
+From 2.0.0 on, a MINOR release never makes valid data invalid, but it can add optional elements and allowed code values. Within one major version, consumers must therefore accept code values and optional elements they do not know, and must not reject data because of them. A decision with `impact.semanticChange: true` changes what valid data means; consumers that act on the affected value should read its release note.
 
 ## What is generated downstream
 
