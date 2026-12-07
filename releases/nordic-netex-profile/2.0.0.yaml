@@ -13,4 +13,5 @@ effectiveFrom: 2027-03-01
 releasedOn: null
 baselineChange: NeTEx XSD 1.x -> 2.0
 observedBaseline: false
-decisions: [] # #68 BusSubmode schoolBus / schoolAndPublicServiceBus is added when its decision file is accepted
+decisions:
+  - NP-0001
