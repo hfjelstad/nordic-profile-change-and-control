@@ -49,6 +49,54 @@ const listItem = (marker, title, detail, state = '') => {
   return item;
 };
 
+// The decision file's "rationale" is a YAML folded scalar (`>-`): the plain-
+// language paragraph that follows, indented, up to the next top-level key.
+const rationale = (text) => {
+  const match = text.match(/^rationale:\s*[>|][-+]?\s*\n((?:[ \t]+.*\n?)+)/m);
+  if (!match) return field(text, 'rationale');
+  return match[1].split('\n').map((line) => line.trim()).filter(Boolean).join(' ');
+};
+
+// Prefer the single ccb.issue field; fall back to the first links.issues entry.
+const sourceIssue = (text) => {
+  const direct = text.match(/^\s*issue:\s*(\d+)/m);
+  if (direct) return direct[1];
+  const listed = text.match(/^\s*issues:\s*\[(\d+)/m);
+  return listed ? listed[1] : '';
+};
+
+// A decision you can click to expand: mirrors proposalItem so the register
+// reads and behaves the same way for accepted decisions as for open proposals.
+const decisionItem = (marker, file, text) => {
+  const item = document.createElement('li');
+  item.className = 'proposal-item';
+  const title = field(text, 'title') || field(text, 'id');
+  const detailLine = subject(text) || field(text, 'standard');
+  const status = field(text, 'status');
+  const issue = sourceIssue(text);
+  const rationaleText = rationale(text);
+  item.innerHTML = `
+    <button type="button" class="proposal-toggle" aria-expanded="false">
+      <span class="list-marker">${marker}</span>
+      <span><strong>${escapeHtml(title)}</strong><small>${escapeHtml(detailLine)}${status ? ` · ${escapeHtml(status)}` : ''}</small></span>
+    </button>
+    <div class="proposal-detail" hidden>
+      ${rationaleText ? `<p class="proposal-description">${escapeHtml(rationaleText)}</p>` : ''}
+      <div class="proposal-actions">
+        <a class="proposal-cta" href="${file.html_url}" target="_blank" rel="noreferrer">View decision file on GitHub <span aria-hidden="true">↗</span></a>
+        ${issue ? `<a class="proposal-cta" href="https://github.com/hfjelstad/nordic-profile-change-and-control/issues/${issue}" target="_blank" rel="noreferrer">Source proposal #${issue} <span aria-hidden="true">↗</span></a>` : ''}
+      </div>
+    </div>`;
+  const button = item.querySelector('.proposal-toggle');
+  const detail = item.querySelector('.proposal-detail');
+  button.addEventListener('click', () => {
+    const expanded = button.getAttribute('aria-expanded') === 'true';
+    button.setAttribute('aria-expanded', String(!expanded));
+    detail.hidden = expanded;
+  });
+  return item;
+};
+
 const escapeHtml = (text) => text.replace(/[&<>]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[char]));
 
 // The "Description" field of an issue form is a "### Description" heading
@@ -143,7 +191,7 @@ const loadProfileData = async () => {
     document.querySelector('#decision-count').textContent = decisions.length.toString().padStart(2, '0');
     document.querySelector('#issue-count').textContent = issues.length.toString().padStart(2, '0');
     decisionList.replaceChildren(...(decisions.length
-      ? decisions.map(({ text }, index) => listItem(String(index + 1).padStart(2, '0'), field(text, 'title') || field(text, 'id'), subject(text) || field(text, 'standard'), field(text, 'status')))
+      ? decisions.map(({ file, text }, index) => decisionItem(String(index + 1).padStart(2, '0'), file, text))
       : [Object.assign(document.createElement('li'), { className: 'register-empty', innerHTML: '<span class="list-marker">--</span><span>No decisions have been accepted yet.</span>' })]));
     issueList.replaceChildren(...(issues.filter((issue) => !issue.pull_request).slice(0, 6).map((issue, index) => proposalItem(String(index + 1).padStart(2, '0'), issue))));
     if (!issueList.children.length) showMessage(issueList, 'No open proposals at the moment.');

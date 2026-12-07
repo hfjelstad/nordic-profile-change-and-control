@@ -1,0 +1,45 @@
+### Description
+
+**Context:** The current definition of the `schoolBus` submode in the Nordic profile is incorrect: it does not distinguish school bus services that are open to the general public from those that are not.
+
+- **Fix** the definition of the BusSubmode `schoolBus` so that it describes a school bus that is not open to the general public.
+- **Add** the BusSubmode value `schoolAndPublicServiceBus` to the Nordic profile. It describes a school bus that is also open to the general public: the service is planned for school transport, but anyone can travel on it.
+
+The value `schoolAndPublicServiceBus` is part of the NeTEx BusSubmode enumeration (already present in NeTEx 1.04 and still in NeTEx 2.0), so no extension is needed.
+
+Proposed use in the profile:
+- **Line and ServiceJourney:** `TransportSubmode/BusSubmode` = `schoolAndPublicServiceBus`, together with `TransportMode` = `bus`. On a ServiceJourney it overrides the submode of the Line.
+
+Detailed changes in the profile:
+- **New definition for schoolBus:** "A local bus transporting pupils between their homes and their schools, which is not open to the general public. Use `schoolAndPublicServiceBus` if the general public may also travel on it."
+- **New definition for schoolAndPublicServiceBus:** "A local bus transporting pupils between their homes and their schools, which is also open to the general public. Use `schoolBus` if the general public may not travel on it."
+
+### XML file
+
+[BusSubmode-schoolAndPublicServiceBus-example.xml](https://raw.githubusercontent.com/hfjelstad/nordic-profile-change-and-control/8d306b9fa06967a3db922761e99130eb51451ea1/proposals/fixtures/BusSubmode-schoolAndPublicServiceBus-example.xml)
+
+### XML example (optional, for human readers only)
+
+```xml
+<!-- A school line that is also open to the public. -->
+<Line id="ENT:Line:731" version="1">
+  <Name>Skoleskyss Brumunddal - Nes</Name>
+  <TransportMode>bus</TransportMode>
+  <TransportSubmode>
+    <BusSubmode>schoolAndPublicServiceBus</BusSubmode>
+  </TransportSubmode>
+</Line>
+<!-- A journey on that line reserved for pupils overrides the Line's submode. -->
+<ServiceJourney id="ENT:ServiceJourney:731-0745" version="1">
+  <TransportMode>bus</TransportMode>
+  <TransportSubmode>
+    <BusSubmode>schoolBus</BusSubmode>
+  </TransportSubmode>
+  <LineRef ref="ENT:Line:731"/>
+</ServiceJourney>
+```
+
+### Existing decision ID
+
+_No response_
+

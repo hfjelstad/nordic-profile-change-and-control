@@ -29,7 +29,10 @@ import yaml
 
 DECISIONS_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "decisions")
 
+# Property additions become a new ProfileMember block here. "values"
+# decisions change existing members instead (extend_allowed_values.py).
 SUPPORTED_TYPES = {"required", "optional"}
+PUBLISHABLE_TYPES = SUPPORTED_TYPES | {"values"}
 
 
 def load_decisions(paths):
