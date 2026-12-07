@@ -1,0 +1,85 @@
+id: NP-0001
+title: 'Nordic NeTEx Profile: BusSubmode schoolBus and schoolAndPublicServiceBus'
+status: accepted
+standard: netex
+profile: nordic-netex-profile
+profileVersion: 1.6.0
+subject:
+  class: null
+  property: netex:BusSubmode
+  service: null
+  message: null
+  qname: null
+  request: null
+  delivery: null
+  referenceTarget: null
+  path: null
+  paths:
+  - Line/TransportSubmode/BusSubmode
+  - ServiceJourney/TransportSubmode/BusSubmode
+decision:
+  type: values
+  rule:
+    minCount: null
+    maxCount: null
+    class: null
+    datatype: null
+    in: []
+    condition: null
+    codes: []
+    timing: null
+    reference: null
+    addValues:
+    - schoolAndPublicServiceBus
+    valueDefinitions:
+      schoolBus: A local bus transporting pupils between their homes and their schools, which is not open to the general public. Use schoolAndPublicServiceBus if the general public may also travel on it.
+      schoolAndPublicServiceBus: A local bus transporting pupils between their homes and their schools, which is also open to the general public. Use schoolBus if the general public may not travel on it.
+rationale: '**Context:** The current definition of the `schoolBus` submode in the Nordic profile is incorrect: it does not distinguish school bus services that are open to the general public from those that are not.
+
+
+  - **Fix** the definition of the BusSubmode `schoolBus` so that it describes a school bus that is not open to the general public.
+
+  - **Add** the BusSubmode value `schoolAndPublicServiceBus` to the Nordic profile. It describes a school bus that is also open to the general public: the service is planned for school transport, but anyone can travel on it.
+
+
+  The value `schoolAndPublicServiceBus` is part of the NeTEx BusSubmode enumeration (already present in NeTEx 1.04 and still in NeTEx 2.0), so no extension is needed.
+
+
+  Proposed use in the profile:
+
+  - **Line and ServiceJourney:** `TransportSubmode/BusSubmode` = `schoolAndPublicServiceBus`, together with `TransportMode` = `bus`. On a ServiceJourney it overrides the submode of the Line.
+
+
+  Detailed changes in the profile:
+
+  - **New definition for schoolBus:** "A local bus transporting pupils between their homes and their schools, which is not open to the general public. Use `schoolAndPublicServiceBus` if the general public may also travel on it."
+
+  - **New definition for schoolAndPublicServiceBus:** "A local bus transporting pupils between their homes and their schools, which is also open to the general public. Use `schoolBus` if the general public may not travel on it."'
+scope:
+  countries:
+  - 'NO'
+  - SE
+  - FI
+  - DK
+  organisations: []
+  profileLines:
+  - 2
+evidence:
+- 'issue #68'
+impact:
+  breakingChange: false
+  versionBump: minor
+  semanticChange: true
+  affectedSystems: []
+ccb:
+  proposedBy: null
+  reviewers: []
+  decisionDate: '2026-12-07'
+  decisionVersion: 2.0.0
+  effectiveFrom: '2027-03-01'
+  issue: 68
+links:
+  issues:
+  - 68
+  relatedDecisions: []
+  implementations: []
