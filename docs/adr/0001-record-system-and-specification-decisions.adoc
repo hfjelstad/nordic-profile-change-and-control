@@ -1,0 +1,209 @@
+== 1. Record specification decisions as YAML for the register, and system decisions as ADRs in the repository
+
+Date: 2026-11-02
+
+== Status
+
+Proposed. Owner: the maintainer of `hfjelstad/nordic-profile-change-and-control`.
+Accepting it means adding the optional prose fields to
+`decisions/DECISION-TEMPLATE.yaml` and showing them in the Pages register (see
+<<html>>).
+
+== Context
+
+The CCB makes two different kinds of decisions, and today only one of them has
+a home.
+
+* *Specification decisions* say what the Nordic profile requires of NeTEx,
+  SIRI and data-package data: a class, property, cardinality, code value or
+  timing rule. They live in `decisions/*.yaml` (`NP-`, `SIRI-`, `PKG-`), are
+  machine-readable, and feed the ontology and SHACL generation
+  (`docs/CONSUMER-CONTRACT.md`). A producer's data can be valid or invalid
+  because of one.
+* *System decisions* say how the CCB itself works: what the source of truth
+  is, how a proposal becomes a decision, when a decision is published to the
+  ontology repository, what the Pages site may do. They exist today only as
+  commit messages and code comments, for example "skip unpublishable
+  decisions on push" (`d2ee53a`), "accept button inert until a PR-approval
+  gate exists" (`19317f6`, `docs/app.js`) and "treat downstream-only elements
+  as needing a decision" (`536be6b`). Nobody can find or challenge them
+  without reading the git log.
+
+Kompass and Gangleri record their system decisions as ADRs under `docs/adr/`
+(AsciiDoc, `NNNN-slug.adoc`, sections Status, Context, Decision,
+Consequences, Risks, Alternatives). Using the same layout here means the
+three repositories can be read and linked the same way, and an ADR here can
+refer to `entur/kompass` ADR 0009 or `entur/gangleri` ADR 0002 without
+translation.
+
+There is also a third thing that is often called a decision but is not one:
+the *change request*, a proposal that has a lifecycle and may or may not end
+in a decision. In this repository that is the GitHub issue.
+
+== Decision
+
+=== Three record types, one vocabulary
+
+[cols="1,2,2,2"]
+|===
+| | Change request (SCR) | Specification decision | System decision (ADR)
+
+| Answers
+| "Should the profile change?"
+| "What does the profile require?"
+| "How does the CCB, its tooling or its pipeline work?"
+
+| Where
+| GitHub issue, from the Issue Forms
+| `decisions/<PREFIX>-NNNN-slug.yaml`
+| `docs/adr/NNNN-slug.adoc`
+
+| ID
+| Issue number, `#123`
+| `NP-0001`, `SIRI-0001`, `PKG-0001`
+| `ADR-0001` (file number)
+
+| Format
+| Issue form + discussion
+| YAML, machine-readable first, prose second
+| AsciiDoc, prose first, as in Kompass and Gangleri
+
+| Consumed by
+| CCB review
+| Ontology and SHACL generation, Pages register
+| Maintainers, in the GitHub repository only
+|===
+
+"SCR" (Specification Change Request) is only a name for what the issue
+already is. No new file type is introduced for it. An accepted SCR produces
+one or more specification decisions, or, when it turns out to be about
+process or tooling, an ADR. An SCR that really concerns the European
+standard links on to a CEN change request upstream (`NeTEx-CEN/NeTEx`,
+`SIRI-CEN/SIRI`) in `links.upstream`.
+
+=== Which kind is it?
+
+Ask one question: *could the decision make a dataset valid or invalid, or
+change what a consumer may rely on in the data?*
+
+* Yes: specification decision, even if it is "informative".
+* No, it changes how we propose, decide, generate, publish, validate or
+  present: ADR.
+* Both: write the specification decision for the rule, and an ADR for the
+  mechanism, and link them.
+
+=== Specification decisions read like an ADR
+
+The YAML stays the normative, machine-readable input. To make it read the
+same way as an ADR, the template gets optional prose fields that mirror the
+ADR sections. The generators ignore them.
+
+[source,yaml]
+----
+rationale: >-        # existing: the one-paragraph "why", always shown
+context: >-          # new, optional: maps to ADR "Context"
+consequences: >-     # new, optional: maps to ADR "Consequences" and "Risks"
+alternatives: >-     # new, optional: maps to ADR "Alternatives"
+links:
+  issues: []           # existing: SCR issue numbers
+  relatedDecisions: []
+  implementations: []
+  adr: []              # new: ADR numbers this rule depends on
+  upstream: []         # new: CEN change requests, "NeTEx-CEN/NeTEx#123"
+  supersedes: null     # new: decision ID this one replaces
+----
+
+The "Decision" section of a specification decision is not prose: it is
+`subject` + `decision.type` + `decision.rule`, and the register shows it as
+such.
+
+=== Status words
+
+Each kind keeps its own status words, since they are never listed together.
+Specification decisions use the `status` values in the README. ADRs use
+`Proposed`, `Accepted`, `Accepted and implemented`, `Rejected` and
+`Superseded by ADR NNNN`, as in Kompass and Gangleri.
+
+=== ADR conventions
+
+Taken unchanged from `entur/gangleri` `docs/adr/README.md`, which itself
+follows Kompass: sequential four-digit numbers that are never reused, English,
+`Date:` line, Status with owner, dated amendments
+(`[[amendment-YYYY-MM-DD]]`) instead of rewriting an accepted ADR, a new ADR
+when the decision changes materially, code cited as `path:line`, and every
+new ADR added to the index in `docs/adr/README.md` in the same PR.
+
+[[html]]
+=== The Pages site shows specification decisions only
+
+The Pages site is for people who produce or consume Nordic profile data. It
+shows SCRs (incoming proposals) and specification decisions. ADRs are not
+listed there; they are read in the GitHub repository, like in Kompass and
+Gangleri. (Pages uploads all of `docs/`, so the `.adoc` files are reachable by
+URL, but nothing links to them.)
+
+An expanded specification decision reads like an ADR:
+
+----
+[NeTEx] NP-0012  PassengerStopAssignment required for ScheduledStopPoint   Accepted
+          |
+          +-- Rationale
+              Context        (optional field)
+              Decision       subject + decision.type + decision.rule, from the YAML
+              Consequences   (optional field)
+              Alternatives   (optional field)
+              links: SCR #123 · NP-0007 · supersedes NP-0003 · CEN CR · YAML on GitHub
+----
+
+* Empty optional sections are left out, so today's decisions look as they do
+  now.
+* Decision IDs and issue numbers in the text become links: `NP-0001` within
+  the register, `#123` to the issue, `links.upstream` to the CEN repository.
+* `links.adr` is shown as a plain link to the ADR file on GitHub, for readers
+  who want the mechanism behind a rule. It is the only place the site points
+  at an ADR.
+
+== Consequences
+
+=== Positive
+
+* Process and tooling choices can be found, reviewed and superseded, instead
+  of living in commit messages.
+* Readers of Kompass, Gangleri and this repository meet the same ADR layout.
+* A specification decision can be read top to bottom like an ADR without
+  losing its machine-readable rule.
+* The Pages site stays focused on the profile. Readers there do not need to
+  tell process decisions from rules.
+* No new parser or API calls on the Pages site for ADRs.
+
+=== Negative
+
+* Two formats (YAML and AsciiDoc) to maintain.
+* Some system decisions already made need to be written up after the fact
+  to be useful.
+* A profile reader who wonders why the process works as it does has to go to
+  GitHub.
+
+== Risks
+
+* *Misfiled decisions.* A rule hidden in an ADR would never reach the
+  generator or the Pages site. The "valid or invalid data" test above is the
+  guard, and a reviewer should apply it on every ADR PR.
+* *Rate limits.* Unauthenticated GitHub API access is limited to 60 requests
+  per hour per IP, and the register fetches one file per decision. If it
+  grows, the Pages workflow should build a single `register.json` instead.
+
+== Alternatives
+
+* *A separate PDR file type for specification decisions.* Rejected: the YAML
+  decision already is the decision record. A second file would duplicate it
+  and could disagree with it.
+* *Write ADRs in YAML too.* Rejected: ADRs are prose, and Kompass and Gangleri
+  already use AsciiDoc. Nothing machine-reads an ADR.
+* *SCRs as files (`docs/scr/NNNN-slug.adoc`).* Rejected for now: the GitHub
+  issue already has the lifecycle, discussion, labels and automated checks.
+  Revisit if change requests must be submitted without a GitHub account.
+* *Show ADRs on the Pages site too, in one register with a kind filter.*
+  Rejected: the site is for the profile's readers, and process decisions
+  would be noise to them. `links.adr` covers the cases where a rule depends
+  on a mechanism.

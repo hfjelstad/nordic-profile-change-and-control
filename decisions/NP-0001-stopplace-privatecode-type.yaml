@@ -2,7 +2,7 @@ id: NP-0001
 title: "EXAMPLE (placeholder, not a real decision): Allow a typed PrivateCode on StopPlace"
 status: example
 standard: netex
-profile: nordic-core
+profile: nordic-netex-profile
 profileVersion: null
 subject:
   class: netex:StopPlace

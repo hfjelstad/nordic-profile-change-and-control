@@ -1,0 +1,17 @@
+# Observed baseline (docs/adr/0002): the content of
+# entur/nordic-netex-ontology netex-nordic.ttl when versioning was introduced,
+# marked nordic:Baseline there. It was derived from the validator (Antu) and
+# production data, so it is a subset of the v1.6 profile documents on
+# Confluence, not a complete statement of them. No CCB decisions predate it.
+profile: nordic-netex-profile
+standard: netex # the standard this profile constrains
+version: 1.6.0
+dataVersion: "1.6"
+netexXsd: "1.x"
+previousVersion: null
+status: released
+effectiveFrom: 2026-09-23 # Confluence changelog date for v1.6
+releasedOn: 2026-09-23
+baselineChange: null
+observedBaseline: true
+decisions: []

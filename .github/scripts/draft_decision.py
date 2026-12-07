@@ -57,7 +57,7 @@ def build_decision(candidate: dict, *, decision_id: str, issue_number: int, issu
         "title": issue_title,
         "status": "accepted",
         "standard": standard,
-        "profile": "nordic-core",
+        "profile": "nordic-netex-profile",
         "profileVersion": None,
         "subject": subject,
         "decision": {
