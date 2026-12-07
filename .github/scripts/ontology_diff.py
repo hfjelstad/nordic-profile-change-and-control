@@ -251,6 +251,9 @@ def value_changes(root, members: list) -> list:
             # Allowed values today on the paths the example uses, so a
             # definition of an existing value can be told from a new one.
             "existing": sorted(set().union(*(m["values"] for m in used.values()))),
+            # The same, per path and in the profile's own order, so the
+            # decision can state the resulting list (rule.in).
+            "allowed_by_path": {path: list(m["values"]) for path, m in sorted(used.items())},
             "other_paths": other,
         })
     return sorted(changes, key=lambda change: change["element"])
@@ -522,6 +525,7 @@ def candidate_subjects(xml_text: str):
             "classes": change["classes"],
             "values": change["values"],
             "existing": change["existing"],
+            "allowed_by_path": change["allowed_by_path"],
             "other_paths": change["other_paths"],
         })
     return deduped, unresolved

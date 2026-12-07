@@ -86,6 +86,7 @@ class ValueChangeDetection(unittest.TestCase):
         self.assertEqual(change["paths"], SCHOOLBUS_PATHS)
         self.assertEqual(change["other_paths"], [])
         self.assertIn("schoolBus", change["existing"])
+        self.assertEqual(sorted(change["allowed_by_path"]), SCHOOLBUS_PATHS)
 
     def test_paths_not_in_the_example_are_reported_not_covered(self):
         xml = (
@@ -115,6 +116,7 @@ class ValueDecision(unittest.TestCase):
             "kind": "new-value", "property": "BusSubmode", "paths": SCHOOLBUS_PATHS,
             "classes": ["Line", "ServiceJourney"], "values": ["schoolAndPublicServiceBus"],
             "existing": ["localBus", "schoolBus", "unknown"], "other_paths": [],
+            "allowed_by_path": {path: ["localBus", "schoolBus", "unknown"] for path in SCHOOLBUS_PATHS},
         }
 
     def build(self):
@@ -123,6 +125,15 @@ class ValueDecision(unittest.TestCase):
             issue_title="BusSubmode schoolBus and schoolAndPublicServiceBus",
             issue_rationale=self.description, standard="netex",
         )
+
+    def test_rule_in_is_the_resulting_list(self):
+        rule = self.build()["decision"]["rule"]
+        self.assertEqual(rule["in"], ["localBus", "schoolBus", "schoolAndPublicServiceBus", "unknown"])
+        self.assertEqual(rule["addValues"], ["schoolAndPublicServiceBus"])
+
+    def test_rule_in_stays_empty_when_paths_differ(self):
+        self.candidate["allowed_by_path"][SCHOOLBUS_PATHS[1]] = ["localBus"]
+        self.assertEqual(self.build()["decision"]["rule"]["in"], [])
 
     def test_decision_shape(self):
         decision = self.build()
@@ -213,6 +224,18 @@ class ExtendAllowedValues(unittest.TestCase):
     def test_unknown_path_is_refused(self):
         with self.assertRaises(ValueError):
             self.extend(paths=["Line/Nope"])
+
+    def test_matching_rule_in_is_accepted(self):
+        expected = ["localBus", "schoolBus", "schoolAndPublicServiceBus", "unknown"]
+        updated = extend_allowed_values.extend(
+            PROFILE_TTL, SCHOOLBUS_PATHS, ["schoolAndPublicServiceBus"], "NP-0001", expected)
+        self.assertEqual(updated, self.extend())
+
+    def test_moved_baseline_is_refused(self):
+        with self.assertRaises(ValueError):
+            extend_allowed_values.extend(
+                PROFILE_TTL, SCHOOLBUS_PATHS, ["schoolAndPublicServiceBus"], "NP-0001",
+                ["schoolBus", "schoolAndPublicServiceBus", "unknown"])
 
     def test_resulting_members_are_still_parsed(self):
         members = ontology_diff.member_value_lists(self.extend(), "NP")

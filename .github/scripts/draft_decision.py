@@ -25,6 +25,7 @@ import sys
 import yaml
 
 from ontology_diff import candidate_subjects
+from extend_allowed_values import extended_values
 from releases import add_decision_to_manifest, assign_release
 
 DECISIONS_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "decisions")
@@ -137,7 +138,12 @@ def fill_value_decision(decision: dict, candidate: dict, description: str) -> di
         "paths": candidate["paths"],
     })
     decision["decision"]["type"] = "values"
-    decision["decision"]["rule"].update({"addValues": added, "valueDefinitions": definitions})
+    # rule.in is the complete list after the change, so the decision states
+    # its outcome and publishing can check the baseline has not moved. Paths
+    # whose current lists differ cannot share one rule.in; it stays empty.
+    results = [extended_values(current, added) for current in candidate.get("allowed_by_path", {}).values()]
+    allowed = results[0] if results and all(result == results[0] for result in results) else []
+    decision["decision"]["rule"].update({"in": allowed, "addValues": added, "valueDefinitions": definitions})
     # Adding values keeps all valid data valid: minor. Redefining a value
     # that is already allowed changes what existing data means.
     decision["impact"].update({

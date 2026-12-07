@@ -19,7 +19,8 @@ The issue form is for discussion. The decision file is the normative input. Free
 | `scope` | Countries, services, messages, frames or package context |
 | `ccb.decisionVersion` | Profile release the decision ships in, e.g. `2.0.0` (listed in `releases/`) |
 | `ccb.effectiveFrom` | Date (ISO) from which data may follow the decision |
-| `impact.versionBump` | `major`, `minor` or `patch`, by the rules in [ADR-0002](adr/0002-version-the-profile-and-release-from-decisions.adoc) |
+| `impact.breakingChange` | `true` when data that was valid can become invalid (exactly when `impact.versionBump` is `major`). A change of meaning without a change of validity is `impact.semanticChange`, not breaking |
+| `impact.versionBump` | `major`, `minor` or `patch`: the bump this decision would cause on its own within its profile line, by the rules in [ADR-0002](adr/0002-version-the-profile-and-release-from-decisions.adoc). It is not the step from `profileVersion` to `ccb.decisionVersion`: a release takes the largest bump among its decisions, or major when the NeTEx XSD baseline changes (1.6.0 → 2.0.0 is major because of NeTEx 2.0, while #68 on its own is minor) |
 
 ## NeTEx target
 
@@ -76,7 +77,7 @@ decision:
     class: netex:Route
 ```
 
-A decision that changes the allowed code values of fields already in the profile has `decision.type: values`. It names the value domain in `subject.property`, the members in `subject.paths`, and the values in `decision.rule.addValues`, with optional `decision.rule.valueDefinitions`:
+A decision that changes the allowed code values of fields already in the profile has `decision.type: values`. It names the value domain in `subject.property`, the members in `subject.paths`, the values added in `decision.rule.addValues`, and the complete list after the change in `decision.rule.in`, with optional `decision.rule.valueDefinitions`:
 
 ```yaml
 subject:
@@ -87,12 +88,13 @@ subject:
 decision:
   type: values
   rule:
+    in: [airportLinkBus, expressBus, ..., shuttleBus, schoolAndPublicServiceBus, unknown]
     addValues: [schoolAndPublicServiceBus]
     valueDefinitions:
       schoolAndPublicServiceBus: A local bus transporting pupils ..., which is also open to the general public.
 ```
 
-It is projected by adding the values to `profile:allowedValues` on each member and marking the member with `nordic:decision`. The generated `sh:in` follows. A member without `profile:allowedValues` is never given a list this way, since that would narrow it. The value definitions are not projected yet; they stay in the decision until the ontology has a place for them.
+It is projected by adding the values to `profile:allowedValues` on each member and marking the member with `nordic:decision`. The generated `sh:in` follows. Publishing stops if the result differs from `decision.rule.in`, which happens when the profile changed after the decision was accepted. A member without `profile:allowedValues` is never given a list this way, since that would narrow it. The value definitions are not projected yet; they stay in the decision until the ontology has a place for them.
 
 Separate decision types are needed for rules that do not become a property shape, such as:
 
