@@ -14,7 +14,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from decision_to_ttl import DECISIONS_DIR, SUPPORTED_TYPES, load_decisions, profile_member_ttl
+from decision_to_ttl import DECISIONS_DIR, PUBLISHABLE_TYPES, load_decisions, profile_member_ttl
 
 
 def write_outputs(values: dict) -> None:
@@ -30,7 +30,7 @@ def unpublishable_reason(decision: dict):
         return f"has status {decision.get('status')!r}, not accepted/implemented"
     if decision.get("standard") != "netex":
         return f"has standard {decision.get('standard')!r}; only netex decisions are published to the ontology"
-    if decision["decision"]["type"] not in SUPPORTED_TYPES:
+    if decision["decision"]["type"] not in PUBLISHABLE_TYPES:
         return f"has decision.type {decision['decision']['type']!r}, not one this generator supports"
     return None
 
@@ -59,15 +59,32 @@ def main() -> int:
         print(message, file=sys.stderr)
         return 1
 
-    with open(ttl_block_path, "w", encoding="utf-8") as handle:
-        handle.write(profile_member_ttl(decision) + "\n")
+    if decision["decision"]["type"] == "values":
+        # Changes existing members; the workflow applies the decision file
+        # itself with extend_allowed_values.py. The block file gets a readable
+        # summary for the "no token" dry-run output.
+        operation = "extend-values"
+        target = decision["subject"]["property"].split(":", 1)[1]
+        rule = decision["decision"]["rule"]
+        summary = (
+            f"# {decision['id']}: add {', '.join(rule['addValues'])} to profile:allowedValues of\n"
+            + "".join(f"#   {member_path}\n" for member_path in decision["subject"]["paths"])
+        )
+        with open(ttl_block_path, "w", encoding="utf-8") as handle:
+            handle.write(summary)
+    else:
+        operation = "add-member"
+        target = decision["subject"]["class"].split(":", 1)[1]
+        with open(ttl_block_path, "w", encoding="utf-8") as handle:
+            handle.write(profile_member_ttl(decision) + "\n")
 
-    class_name = decision["subject"]["class"].split(":", 1)[1]
     issues = decision.get("links", {}).get("issues") or []
     write_outputs({
         "publish": "true",
+        "operation": operation,
+        "decision_file": os.path.relpath(path, os.path.dirname(DECISIONS_DIR)).replace(os.sep, "/"),
         "decision_id": decision["id"],
-        "class_name": class_name,
+        "class_name": target,
         "title": decision["title"],
         "issue": issues[0] if issues else "",
     })

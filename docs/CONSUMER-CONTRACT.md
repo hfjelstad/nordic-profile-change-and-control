@@ -76,6 +76,24 @@ decision:
     class: netex:Route
 ```
 
+A decision that changes the allowed code values of fields already in the profile has `decision.type: values`. It names the value domain in `subject.property`, the members in `subject.paths`, and the values in `decision.rule.addValues`, with optional `decision.rule.valueDefinitions`:
+
+```yaml
+subject:
+  property: netex:BusSubmode
+  paths:
+    - Line/TransportSubmode/BusSubmode
+    - ServiceJourney/TransportSubmode/BusSubmode
+decision:
+  type: values
+  rule:
+    addValues: [schoolAndPublicServiceBus]
+    valueDefinitions:
+      schoolAndPublicServiceBus: A local bus transporting pupils ..., which is also open to the general public.
+```
+
+It is projected by adding the values to `profile:allowedValues` on each member and marking the member with `nordic:decision`. The generated `sh:in` follows. A member without `profile:allowedValues` is never given a list this way, since that would narrow it. The value definitions are not projected yet; they stay in the decision until the ontology has a place for them.
+
 Separate decision types are needed for rules that do not become a property shape, such as:
 
 - `element-order`: projected as `profile:elementOrder` (`profile:position`, `profile:element`) on the `nordic:X` node

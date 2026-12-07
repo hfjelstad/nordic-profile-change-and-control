@@ -53,16 +53,17 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if git status --porcelain decisions/ | grep -q .; then
+          if git status --porcelain decisions/ releases/ | grep -q .; then
             git config user.name "nordic-profile-ccb-bot"
             git config user.email "actions@github.com"
             branch="accept/issue-${{ github.event.issue.number }}"
             git checkout -b "$branch"
-            git add decisions/
+            # releases/: the decision is added to its planned release (docs/adr/0002)
+            git add decisions/ releases/
             git commit -m "Accept decision for issue #${{ github.event.issue.number }} (mechanically derived)"
             git push origin "$branch" --force
             pr_url=$(gh pr create --title "Accept decision for issue #${{ github.event.issue.number }}" \
-              --body "Mechanically derived from issue #${{ github.event.issue.number }}. Review the decision file, then merge to accept it." \
+              --body "Mechanically derived from issue #${{ github.event.issue.number }}. Review the decision file and the release it was added to, then merge to accept it." \
               --head "$branch" --base main)
             echo "pr_url=$pr_url" >> "$GITHUB_OUTPUT"
 

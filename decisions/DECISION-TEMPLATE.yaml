@@ -14,7 +14,7 @@ subject:
   delivery: null
   referenceTarget: null
 decision:
-  type: deferred # required | optional | excluded | conditional | national | informative
+  type: deferred # required | optional | excluded | conditional | national | informative | values
   rule:
     minCount: null
     maxCount: null
@@ -25,6 +25,9 @@ decision:
     codes: []
     timing: null
     reference: null
+    # type values: code values added to the allowed values of existing members
+    # (subject.paths lists the members, subject.property the value domain).
+    addValues: []
     # Definitions of code values, keyed by value. Use when the decision adds a
     # value or changes what an existing value means.
     valueDefinitions: {}

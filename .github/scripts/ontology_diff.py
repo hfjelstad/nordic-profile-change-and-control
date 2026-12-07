@@ -2,8 +2,9 @@
 current Nordic SIRI or NeTEx ontology sources.
 
 This is a purely mechanical, structural comparison: it lists which element
-names are already accepted, which are declared but out of scope, and which
-are not found at all. It does NOT decide whether an unmatched element should
+names are already accepted, which are declared but out of scope, which are
+not found at all, and (NeTEx) which code values are used that a member's
+profile:allowedValues does not list. It does NOT decide whether an unmatched element should
 be accepted; that remains a CCB decision.
 
 The NeTEx profile (netex-nordic.ttl) uses Nordic-owned profile nodes
@@ -165,6 +166,94 @@ def downstream_profile_maps(config: dict) -> dict:
         for name, profile in {**field_profiles, **class_profiles}.items():
             mapping.setdefault(name, profile)
     return mapping
+
+
+def member_value_lists(baseline_text: str, in_scope_profile: str) -> list:
+    """Profile-node format (NeTEx): every in-scope profile:ProfileMember that
+    restricts its values with profile:allowedValues (ADR 0003 in the ontology
+    repository), as {"class", "element", "path", "values"}. Only members on
+    nodes of the in-scope profile count: a downstream list says nothing about
+    what the shared profile allows."""
+    node_scope, members = {}, []
+    for match in _PROFILE_STATEMENT.finditer(baseline_text):
+        subject, kind, body = match.groups()
+        if kind == "ProfileClass":
+            scope = re.search(r"profile:scope\s+profile:([A-Za-z][\w-]*)", body)
+            if scope:
+                node_scope[subject] = scope.group(1)
+            continue
+        owner = re.search(r"profile:memberOf\s+([A-Za-z][\w-]*:[A-Za-z][\w-]*)", body)
+        path = re.search(r'profile:path\s+"([^"]*)"', body)
+        allowed = re.search(r"profile:allowedValues\s*\(([^)]*)\)", body)
+        if owner and path and allowed:
+            members.append((owner.group(1), path.group(1), re.findall(r'"([^"]*)"', allowed.group(1))))
+    result = []
+    for owner, path, values in members:
+        if node_scope.get(owner) != in_scope_profile:
+            continue
+        segments = path.split("/")
+        if segments[-1].startswith("@"):
+            continue  # attribute values are not compared yet
+        result.append({"class": segments[0], "element": segments[-1], "path": path, "values": values})
+    return result
+
+
+def value_changes(root, members: list) -> list:
+    """Code values used in the document that an in-scope member's
+    profile:allowedValues does not list. A leaf element matches a member when
+    the member's path is the tail of the element's ancestor chain, e.g.
+    Line/TransportSubmode/BusSubmode. Values are split on whitespace, so
+    list-typed fields (BookingMethods) are compared token by token.
+
+    One entry per element name (the value domain, e.g. BusSubmode). It covers
+    every path where the example uses that field, also where it carries an
+    already allowed value there (a ServiceJourney overriding its Line's
+    submode with schoolBus still shows the field in use). Members with the
+    same element that lack the value but do not appear in the example are
+    listed as "other_paths": the decision covers only what the example shows,
+    and a reviewer can see what it leaves out."""
+    if not members:
+        return []
+    parent_map = build_parent_map(root)
+    found = {}
+    for element in root.iter():
+        if len(element) or not (element.text or "").strip():
+            continue
+        chain, node = [], element
+        while node is not None:
+            chain.append(local_name(node.tag))
+            node = parent_map.get(node)
+        chain.reverse()
+        tokens = element.text.split()
+        for member in members:
+            segments = member["path"].split("/")
+            if chain[-len(segments):] != segments:
+                continue
+            entry = found.setdefault(member["element"], {"paths": {}, "values": set()})
+            entry["paths"][member["path"]] = member
+            entry["values"].update(token for token in tokens if token not in member["values"])
+    changes = []
+    for element_name, entry in found.items():
+        if not entry["values"]:
+            continue
+        values = sorted(entry["values"])
+        used = {path: m for path, m in entry["paths"].items() if any(v not in m["values"] for v in values)}
+        other = sorted(
+            m["path"] for m in members
+            if m["element"] == element_name and m["path"] not in used
+            and any(v not in m["values"] for v in values)
+        )
+        changes.append({
+            "element": element_name,
+            "values": values,
+            "paths": sorted(used),
+            "classes": sorted({m["class"] for m in used.values()}),
+            # Allowed values today on the paths the example uses, so a
+            # definition of an existing value can be told from a new one.
+            "existing": sorted(set().union(*(m["values"] for m in used.values()))),
+            "other_paths": other,
+        })
+    return sorted(changes, key=lambda change: change["element"])
 
 
 def model_known_names(model_text: str, prefix: str) -> set:
@@ -330,12 +419,17 @@ def compute_diff(xml_text: str) -> dict:
     )
     documented_elsewhere = sorted(name for name in unmatched if name in model_names)
     unmatched = [name for name in unmatched if name not in model_names]
+    members = (
+        member_value_lists(baseline_text, config["in_scope_profile"])
+        if config.get("baseline_format") == "profile-nodes" else []
+    )
 
     return {
         "config": config, "root": root, "names": names, "wrapper_names": wrapper_names,
         "baseline_profiles": baseline_profiles, "model_names": model_names,
         "attribute_paths": attribute_paths, "in_scope": in_scope, "other_profile": other_profile,
         "other_status": other_status, "unmatched": unmatched, "documented_elsewhere": documented_elsewhere,
+        "value_changes": value_changes(root, members),
     }
 
 
@@ -418,6 +512,18 @@ def candidate_subjects(xml_text: str):
     for candidate in deduped:
         if "values" in candidate:
             candidate["values"] = sorted(candidate["values"])
+    # A new code value on a member that already exists: one candidate per
+    # value domain (element name), covering every path the example uses it on.
+    for change in diff.get("value_changes", []):
+        deduped.append({
+            "kind": "new-value",
+            "property": change["element"],
+            "paths": change["paths"],
+            "classes": change["classes"],
+            "values": change["values"],
+            "existing": change["existing"],
+            "other_paths": change["other_paths"],
+        })
     return deduped, unresolved
 
 
@@ -473,6 +579,24 @@ def build_report(xml_text: str) -> str:
         )
         lines.append(", ".join(f"`{path}`" for path in attribute_paths))
 
+    value_changes_found = diff.get("value_changes", [])
+    if value_changes_found:
+        lines.append("")
+        lines.append(
+            "New code values: used in the example, but not in the profile's allowed values "
+            "(`profile:allowedValues`) for that field:"
+        )
+        for change in value_changes_found:
+            values = ", ".join(f"`{value}`" for value in change["values"])
+            paths = ", ".join(f"`{path}`" for path in change["paths"])
+            lines.append(f"- {values} for `{change['element']}` on {paths}")
+            if change["other_paths"]:
+                others = ", ".join(f"`{path}`" for path in change["other_paths"])
+                lines.append(
+                    f"  - Not in the example, so not covered: {others} also uses `{change['element']}` "
+                    "without these values."
+                )
+
     if other_status:
         lines.append("")
         lines.append("Declared in the ontology, but not in-scope (needs a decision either way):")
@@ -486,9 +610,12 @@ def build_report(xml_text: str) -> str:
         )
         lines.append(", ".join(f"`{name}` ({profile})" for name, profile in other_profile))
 
-    if not (unmatched or attribute_paths or other_status or other_profile):
+    if not (unmatched or attribute_paths or other_status or other_profile or value_changes_found):
         lines.append("")
-        lines.append("Nothing new: every element name here is already accepted into the baseline.")
+        lines.append(
+            "Nothing new: every element name here is already accepted into the baseline, "
+            "and every code value is allowed."
+        )
 
     if in_scope:
         lines.append("")

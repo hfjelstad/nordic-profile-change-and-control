@@ -82,6 +82,9 @@ jobs:
           repository: entur/nordic-netex-ontology
           token: ${{ secrets.ONTOLOGY_REPO_TOKEN }}
           path: ontology-repo
+          # generate-catalog.py dates each file from git log; a shallow
+          # clone would give every file the latest commit's date.
+          fetch-depth: 0
 
       - name: Insert the ttl block into the baseline and open a PR
         if: steps.decision.outputs.publish == 'true' && steps.token_check.outputs.has_token == 'true'
@@ -92,16 +95,33 @@ jobs:
           CLASS_NAME: ${{ steps.decision.outputs.class_name }}
           DECISION_TITLE: ${{ steps.decision.outputs.title }}
           CCB_ISSUE: ${{ steps.decision.outputs.issue }}
+          OPERATION: ${{ steps.decision.outputs.operation }}
+          DECISION_FILE: ${{ steps.decision.outputs.decision_file }}
         run: |
-          python "$GITHUB_WORKSPACE/.github/scripts/insert_ttl_block.py" \
-            netex-nordic.ttl "$CLASS_NAME" "${{ runner.temp }}/ttl-block.txt"
+          if [ "$OPERATION" = "extend-values" ]; then
+            # Existing members get more allowed values (decision.type: values).
+            python "$GITHUB_WORKSPACE/.github/scripts/extend_allowed_values.py" \
+              netex-nordic.ttl "$GITHUB_WORKSPACE/$DECISION_FILE"
+            message="Extend $CLASS_NAME allowed values from $DECISION_ID: $DECISION_TITLE"
+          else
+            python "$GITHUB_WORKSPACE/.github/scripts/insert_ttl_block.py" \
+              netex-nordic.ttl "$CLASS_NAME" "${{ runner.temp }}/ttl-block.txt"
+            message="Add $CLASS_NAME field from $DECISION_ID: $DECISION_TITLE"
+          fi
+
+          # The shapes are generated from the membership (ontology ADR 0002,
+          # 0003), so a changed member must ship with regenerated shapes. The
+          # generator also refuses values the XSD does not allow.
+          pip install --quiet rdflib
+          python scripts/generate-shapes.py
+          if [ -f scripts/generate-catalog.py ]; then python scripts/generate-catalog.py; fi
 
           git config user.name "nordic-profile-ccb-bot"
           git config user.email "actions@github.com"
           branch="ccb/$DECISION_ID"
           git checkout -b "$branch"
-          git add netex-nordic.ttl
-          git commit -m "Add $CLASS_NAME field from $DECISION_ID: $DECISION_TITLE"
+          git add netex-nordic.ttl netex-nordic-shapes.ttl catalog.ttl
+          git commit -m "$message"
           git push origin "$branch" --force
 
           body="Generated from $DECISION_ID in hfjelstad/nordic-profile-change-and-control."
@@ -118,9 +138,19 @@ jobs:
 
       - name: No token configured, show what would have been published
         if: steps.decision.outputs.publish == 'true' && steps.token_check.outputs.has_token != 'true'
+        env:
+          OPERATION: ${{ steps.decision.outputs.operation }}
+          DECISION_FILE: ${{ steps.decision.outputs.decision_file }}
         run: |
-          echo "::warning::ONTOLOGY_REPO_TOKEN is not set, so no PR was opened. Add a repo secret with push access to entur/nordic-netex-ontology to enable that step. Generated ttl block:"
+          echo "::warning::ONTOLOGY_REPO_TOKEN is not set, so no PR was opened. Add a repo secret with push access to entur/nordic-netex-ontology to enable that step. Generated change:"
           cat "${{ runner.temp }}/ttl-block.txt"
+          if [ "$OPERATION" = "extend-values" ]; then
+            # The ontology repository is public: show the exact diff.
+            curl -sSfL https://raw.githubusercontent.com/entur/nordic-netex-ontology/main/netex-nordic.ttl -o "${{ runner.temp }}/before.ttl"
+            cp "${{ runner.temp }}/before.ttl" "${{ runner.temp }}/after.ttl"
+            python .github/scripts/extend_allowed_values.py "${{ runner.temp }}/after.ttl" "$DECISION_FILE"
+            diff -u "${{ runner.temp }}/before.ttl" "${{ runner.temp }}/after.ttl" || true
+          fi
 
       - name: Comment back on the CCB issue
         if: steps.decision.outputs.publish == 'true' && steps.decision.outputs.issue != ''

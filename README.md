@@ -46,6 +46,7 @@ Absence of a decision does not mean that a feature is allowed. Unassessed subjec
 - `conditional` - governed by an explicit condition
 - `national` - outside the common Nordic profile
 - `informative` - guidance without a validation requirement
+- `values` - changes the allowed code values of fields already in the profile
 
 ## Repository layout
 
