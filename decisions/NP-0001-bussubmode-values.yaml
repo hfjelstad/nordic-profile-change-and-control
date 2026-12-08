@@ -24,7 +24,18 @@ decision:
     maxCount: null
     class: null
     datatype: null
-    in: []
+    in:
+    - airportLinkBus
+    - expressBus
+    - localBus
+    - nightBus
+    - railReplacementBus
+    - regionalBus
+    - schoolBus
+    - sightseeingBus
+    - shuttleBus
+    - schoolAndPublicServiceBus
+    - unknown
     condition: null
     codes: []
     timing: null
@@ -74,7 +85,7 @@ impact:
 ccb:
   proposedBy: null
   reviewers: []
-  decisionDate: '2026-12-07'
+  decisionDate: '2026-12-02'
   decisionVersion: 2.0.0
   effectiveFrom: '2027-03-01'
   issue: 68

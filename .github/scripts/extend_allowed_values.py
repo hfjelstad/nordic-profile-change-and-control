@@ -22,16 +22,28 @@ _MEMBER = re.compile(r"\[\] a profile:ProfileMember ;[\s\S]*?\s\.[ \t]*\r?\n")
 _ALLOWED = re.compile(r"profile:allowedValues\s*\(([^)]*)\)")
 
 
-def extend_member(block: str, values: list, decision_id: str) -> str:
+def extended_values(current: list, values: list) -> list:
+    """The allowed values after adding values: new ones go before "unknown"
+    when the list has it, so the fallback stays last; otherwise appended."""
+    new = [value for value in values if value not in current]
+    if "unknown" in current:
+        at = current.index("unknown")
+        return current[:at] + new + current[at:]
+    return current + new
+
+
+def extend_member(block: str, values: list, decision_id: str, expected=None) -> str:
     match = _ALLOWED.search(block)
     current = re.findall(r'"([^"]*)"', match.group(1))
-    new = [value for value in values if value not in current]
-    if new:
-        if "unknown" in current:
-            at = current.index("unknown")
-            updated = current[:at] + new + current[at:]
-        else:
-            updated = current + new
+    updated = extended_values(current, values)
+    if expected and updated != list(expected):
+        # rule.in is the list the CCB accepted. If the baseline has changed
+        # since, the result is not what was decided: stop rather than guess.
+        raise ValueError(
+            f"Allowed values would become {updated}, but the decision's rule.in is {list(expected)}. "
+            "The profile changed after the decision was accepted; update the decision first."
+        )
+    if updated != current:
         listed = " ".join(f'"{value}"' for value in updated)
         block = block[:match.start()] + f"profile:allowedValues ( {listed} )" + block[match.end():]
     marker = f'nordic:decision "{decision_id}"'
@@ -41,7 +53,7 @@ def extend_member(block: str, values: list, decision_id: str) -> str:
     return block
 
 
-def extend(baseline_text: str, paths: list, values: list, decision_id: str) -> str:
+def extend(baseline_text: str, paths: list, values: list, decision_id: str, expected=None) -> str:
     remaining = list(paths)
     parts, last = [], 0
     for match in _MEMBER.finditer(baseline_text):
@@ -60,7 +72,7 @@ def extend(baseline_text: str, paths: list, values: list, decision_id: str) -> s
             )
         remaining.remove(path.group(1))
         parts.append(baseline_text[last:match.start()])
-        parts.append(extend_member(block, values, decision_id))
+        parts.append(extend_member(block, values, decision_id, expected))
         last = match.end()
     if remaining:
         raise ValueError(f"No profile:ProfileMember with profile:path {', '.join(remaining)} in the profile.")
@@ -74,6 +86,7 @@ def extend_from_decision(baseline_text: str, decision: dict) -> str:
         decision["subject"]["paths"],
         decision["decision"]["rule"]["addValues"],
         decision["id"],
+        decision["decision"]["rule"].get("in") or None,
     )
 
 

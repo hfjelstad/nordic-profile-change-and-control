@@ -20,7 +20,7 @@ decision:
     maxCount: null
     class: null
     datatype: null
-    in: []
+    in: [] # type values: the complete allowed list after the change
     condition: null
     codes: []
     timing: null
@@ -39,8 +39,8 @@ scope:
   profileLines: [2] # major profile lines the decision applies to (docs/adr/0002)
 evidence: []
 impact:
-  breakingChange: false # true exactly when versionBump is major
-  versionBump: null # major | minor | patch (docs/adr/0002)
+  breakingChange: false # true when data that was valid can become invalid (exactly when versionBump is major); a changed meaning is semanticChange
+  versionBump: null # major | minor | patch: this decision's own bump within its line, not the release's (docs/adr/0002)
   semanticChange: false # true when a definition changes what valid data means
   affectedSystems: []
 ccb:
